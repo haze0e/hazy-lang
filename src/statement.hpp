@@ -23,12 +23,12 @@ public:
     if (initializer != nullptr) {
       value = initializer->accept(evaluator);
     }
-    evaluator.enviornment->define(name.lexeme, value);
+    evaluator.environment->define(name.lexeme, value);
   }
 
   std::string toString() const override {
-    // ...
-    return "var:" + name.lexeme + "\n" + "value:" + initializer->toString();
+    return "var:" + name.lexeme + "\n" +
+           "value:" + (initializer ? initializer->toString() : "nil");
   }
 };
 
@@ -68,20 +68,20 @@ public:
       : statements(std::move(statements)) {}
 
   void execute(Evaluator &evaluator) const override {
-    std::shared_ptr<Environment> previous = evaluator.enviornment;
+    std::shared_ptr<Environment> previous = evaluator.environment;
 
     try {
-      evaluator.enviornment = std::make_shared<Environment>(previous);
+      evaluator.environment = std::make_shared<Environment>(previous);
       for (const auto &stmt : statements) {
         stmt->execute(evaluator);
       }
 
     } catch (...) {
-      evaluator.enviornment = previous;
+      evaluator.environment = previous;
       throw;
     }
 
-    evaluator.enviornment = previous;
+    evaluator.environment = previous;
   }
 
   std::string toString() const override { return "(block)"; }

@@ -1,14 +1,14 @@
 #pragma once
 #include "Expr.hpp"
 #include "RuntimeError.hpp"
-#include "enviornment.hpp"
+#include "environment.hpp"
 #include <any>
 #include <memory>
 #include <stdexcept>
 
 class Evaluator : public ExprVisitor {
 public:
-  std::shared_ptr<Environment> enviornment = std::make_shared<Environment>();
+  std::shared_ptr<Environment> environment = std::make_shared<Environment>();
 
   std::any visitBinaryExpr(const Binary &expr) override {
     std::any left_val = expr.left->accept(*this);
@@ -131,13 +131,13 @@ public:
   }
 
   std::any visitVariableExpr(const VariableExpr &expr) override {
-    return enviornment->get(expr.name);
+    return environment->get(expr.name);
   }
 
   std::any visitAssignExpr(const AssignExpr &expr) override {
     std::any value = expr.value->accept(*this);
 
-    enviornment->assign(expr.name, value);
+    environment->assign(expr.name, value);
 
     return value;
   }

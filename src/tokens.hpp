@@ -172,7 +172,7 @@ public:
 };
 
 void inline print_tokens(const std::vector<token> &tokens) {
-  for (int i = 0; i < tokens.size(); i++) {
+  for (std::size_t i = 0; i < tokens.size(); i++) {
     std::cout << to_string(tokens[i].token_type) + " " << tokens[i].lexeme
               << " ";
 

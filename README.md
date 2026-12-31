@@ -1,114 +1,112 @@
 # Hazy Lang
 
-An elegantly designed, dynamically typed scripting language interpreter written entirely from scratch in modern C++17.
+A tree-walk interpreter for a Lox-like dynamically typed scripting language, written from scratch in C++23 with zero external dependencies.
 
-## 🚀 Features
+## Features
 
-Hazy Lang is currently in active development, featuring a fully functional tree-walk interpreter architecture:
+- **Lexical Scanner** (`src/scanner.cpp`, `src/tokens.hpp`): Tokenizes operators, literals (strings with multiline support, integers and floats), identifiers, reserved keywords, and single-line `//` comments with line tracking.
+- **Recursive-Descent Parser** (`src/Parser.hpp`): Parses expressions, operator precedence, grouping, declarations, and statements into an AST.
+- **Tree-Walk Evaluator** (`src/evaluate.hpp`): Visitor-based AST evaluator with dynamic typing (`double`, `bool`, `string`, `nil`) and runtime type checks.
+- **Variables & Lexical Scoping** (`src/environment.hpp`, `src/statement.hpp`): Supports variable declarations (`var`), re-assignment, nested `{ ... }` blocks, and shadowed variables via chained environments.
+- **Structured Error Reporting** (`src/RuntimeError.hpp`): Reports lexical/syntax errors with exit code `65` and runtime errors with line numbers and exit code `70`.
 
-- **Robust Lexical Scanner**: Converts source code into an easily parsable stream of tokens.
-- **Recursive Descent Parser**: A powerful, hand-written parser that builds an Abstract Syntax Tree (AST).
-- **Tree-Walk Evaluator**: Executes the AST directly with full support for runtime type checking.
-- **Dynamic Typing**: Native support for `double`, `bool`, `string`, and `nil` types.
-- **State & Variables**: Supports global variable declarations (`var x = 5;`) and environment memory management.
-- **Statements & Expressions**: Full support for complex mathematical operations, logical comparisons, and side-effects (e.g. `print` statements).
-- **Scoping**: Full support for scopes.
+## Architecture
 
+```
+Source (.lox)
+   │
+   ▼
+Scanner (tokenize)  ──► Token stream
+   │
+   ▼
+Parser  (parse)     ──► Expression / Statement AST
+   │
+   ▼
+Evaluator (run)     ──► Output & Environment chain
+```
 
-## 🛠 Architecture
+| File | Responsibility |
+| :--- | :--- |
+| `src/main.cpp` | CLI entry point (`tokenize`, `parse`, `evaluate`, `run`) |
+| `src/tokens.hpp` | Token enum, formatting helpers, and keyword table |
+| `src/scanner.hpp` / `src/scanner.cpp` | Single-pass lexer with error tracking |
+| `src/Expr.hpp` | Expression AST nodes and `ExprVisitor` interface |
+| `src/statement.hpp` | Statement AST nodes (`VarStmt`, `PrintStmt`, `BlockStmt`, `ExpressionStmt`) |
+| `src/Parser.hpp` | Recursive-descent parser |
+| `src/environment.hpp` | Scoped symbol table with parent environment chaining |
+| `src/evaluate.hpp` | Visitor-based AST evaluator |
+| `src/RuntimeError.hpp` | Runtime error type carrying the offending token |
 
-Hazy Lang strictly separates the parsing and evaluation phases to ensure maximum extensibility:
+## Building & Testing
 
-1. **Scanning**: `scanner.cpp` reads raw text and groups characters into meaningful `token` objects.
-2. **Parsing**: `Parser.hpp` processes tokens left-to-right using recursive descent to enforce grammar rules and construct an object-oriented AST.
-3. **Evaluating**: `evaluate.hpp` relies on a clean `execute()` / `accept()` visitor-like architecture to traverse the AST, throwing `RuntimeError` objects when invalid operations occur.
-
-## ⚙️ Building Locally
-
-Hazy Lang uses CMake for its build system.
+Requires CMake 3.13+ and a C++23-capable compiler (`g++` or `clang++`). No third-party libraries are needed.
 
 ```bash
-# Clone the repository
 git clone https://github.com/haze0e/hazy-lang.git
 cd hazy-lang
 
-# Build using CMake
 cmake -B build
 cmake --build build
 
-# Run the interpreter!
-./build/interpreter evaluate test.lox
+# Run smoke tests
+ctest --test-dir build --output-on-failure
 ```
 
-## 📝 Example Usage
+## Usage
 
-Create a file named `test.lox`:
-```js
-var greeting = "Hello from Hazy Lang!";
-print greeting;
-
-var a = 12;
-var b = 24;
-print a + b; // 36
-```
-
-Run it:
 ```bash
-./build/interpreter run test.lox
+./build/hazy <tokenize|parse|evaluate|run> <filename>
 ```
 
-## 📝 Example Files
+### Example: Nested Lexical Scoping
 
+Running the included [`examples/scoping.lox`](examples/scoping.lox):
+
+```bash
+./build/hazy run examples/scoping.lox
 ```
-// Basic Math
-print 5 + 10 * 2;     // 25
-print (5 + 10) * 2;   // 30
 
-// Logic and Comparisons
-print 5 > 3 == true;  // true
-print 10 <= 5;        // false
-print !true == false; // true
+```text
+inner a
+outer b
+global c
+outer a
+outer b
+global c
+global a
+global b
+global c
+```
 
-// String concatenation
+### Example: Expressions, Strings, and Assignment
+
+```lox
+print 5 + 10 * 2;      // 25
+print 5 > 3 == true;   // true
 print "Hello " + "World!"; // Hello World!
-```
-
-```
-var greeting = "Welcome to Hazy Lang!";
-print greeting;
 
 var a = 10;
-var b = 25;
-var c = a + b;
-print "A + B is:";
-print c; // 35
-
-// Re-assigning variables
-a = a * 2;
-print "New A is:";
-print a; // 20
+a = a * 2 + 5;
+print a;               // 25
 ```
 
-```
-var x = "global";
-{
-  var x = "outer";
-  print x; // "outer"
-  
-  {
-    var x = "inner";
-    print x; // "inner"
-    
-    // Changing a variable from the parent scope
-    var new_var = "created in inner";
-  }
-  
-  print x; // "outer" (The inner 'x' was destroyed!)
-}
+## Current Status & Roadmap
 
-print x; // "global"
-```
+**Implemented**
+- Scanning, parsing, and evaluating literals, unary/binary arithmetic, comparisons, equality, and grouping
+- `var` declarations, assignment, `print` statements, and nested lexical block scoping
+- Runtime type checking and exit-code conventions (`65` parse/lex, `70` runtime)
 
+**Planned (Not Yet Implemented)**
+- Logical operators (`and`, `or`) and control flow (`if`/`else`, `while`, `for`)
+- Functions, closures, and `return` statements
+- Classes and methods
+- Bytecode compiler / stack-based VM
 
----
-*Built with ❤️ in C++17.*
+## Acknowledgements
+
+Follows the [Lox](https://craftinginterpreters.com/the-lox-language.html) language design from *Crafting Interpreters* by Robert Nystrom and was originally started as part of the CodeCrafters "Build Your Own Interpreter" track.
+
+## License
+
+[MIT](LICENSE)
